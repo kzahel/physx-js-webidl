@@ -1,0 +1,35 @@
+From 05ea09270d171d43dec340452237d45eb3e05a36 Mon Sep 17 00:00:00 2001
+From: Kyle Graehl <kgraehl@gmail.com>
+Date: Sun, 19 Apr 2026 11:26:53 +0200
+Subject: [PATCH 2/2] emscripten: silence lifetime-safety warnings on em++ 5.x
+
+Emscripten 4.0.19 (what the Docker image pins) ships a clang that
+doesn't emit -Wlifetime-safety-{intra,cross}-tu-suggestions. Em 5.x does,
+and PhysX's -Werror promotes them to hard errors on stock headers like
+PxMath.h and ScBodyCore.cpp.
+
+Add -Wno-lifetime-safety{,-intra-tu-suggestions,-cross-tu-suggestions} so
+the local toolchain (brew emscripten, currently 5.0.4) can build without
+patching PhysX's source. No effect under the pinned Docker toolchain
+because -Wunknown-warning-option is already suppressed.
+---
+ physx/source/compiler/cmake/emscripten/CMakeLists.txt | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/physx/source/compiler/cmake/emscripten/CMakeLists.txt b/physx/source/compiler/cmake/emscripten/CMakeLists.txt
+index 9927a828..6d31ec82 100644
+--- a/physx/source/compiler/cmake/emscripten/CMakeLists.txt
++++ b/physx/source/compiler/cmake/emscripten/CMakeLists.txt
+@@ -93,6 +93,9 @@ SET(CLANG_WARNINGS "-ferror-limit=0 -Wall -Wextra -Werror -Wstrict-aliasing=2 -W
+     -Wno-missing-include-dirs \
+     -Wno-nrvo \
+     -Wno-format-signedness \
++    -Wno-lifetime-safety-intra-tu-suggestions \
++    -Wno-lifetime-safety-cross-tu-suggestions \
++    -Wno-lifetime-safety \
+ ")
+ 
+ # Set to true to enable multi-threading - works but is difficult to use
+-- 
+2.50.1 (Apple Git-155)
+
